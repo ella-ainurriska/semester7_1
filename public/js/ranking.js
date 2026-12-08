@@ -1,38 +1,62 @@
-// Kartu peringkat + filter status + rekomendasi kebijakan
-function renderRanking() {
-  const filter = document.getElementById('filterStatus').value;
-  const list = DATA.filter(d => !filter || d.status === filter);
+// Daftar peringkat dan rekomendasi intervensi
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.getElementById('rankingList');
+  const rekomendasi = document.getElementById('rekomendasi');
+  const filterSelect = document.getElementById('filterStatus');
+  if (!container || !rekomendasi) return;
 
-  document.getElementById('rankingList').innerHTML = list.map(d => {
-    const s = STATUS_STYLE[d.status];
-    return `
-    <div class="border rounded-xl p-4 ${s.card}">
-      <div class="flex items-center justify-between">
-        <p class="font-semibold text-sm"><span class="text-xs px-1.5 py-0.5 rounded ${s.badge} mr-1">#${d.rank}</span>Kec. ${d.nama}</p>
-        <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${s.badge}">${d.status}</span>
-      </div>
-      <div class="flex justify-between text-[11px] text-slate-500 mt-2 font-mono">
-        <span>D⁺: ${fmt(d.dPlus)} | D⁻: ${fmt(d.dMin)}</span><span>V: ${fmt(d.v)}</span>
-      </div>
-      <div class="h-1.5 bg-slate-200 rounded-full mt-2"><div class="h-1.5 rounded-full ${s.bar}" style="width:${d.v * 100}%"></div></div>
-      <div class="flex justify-between items-center mt-3 text-xs">
-        <span class="text-slate-600">${d.program}</span>
-        <button onclick="fokusKecamatan('${d.nama}')" class="text-indigo-600 font-semibold hover:underline">Detail →</button>
-      </div>
-    </div>`;
-  }).join('') || '<p class="text-sm text-slate-500">Tidak ada data.</p>';
-}
+  const kategoriLabel = {
+    Tinggi: 'Prioritas Tinggi - Intervensi segera',
+    Sedang: 'Prioritas Sedang - Pantau dan perbaiki',
+    Rendah: 'Prioritas Rendah - Pemantauan rutin',
+  };
 
-function renderRekomendasi() {
-  const tinggi = DATA.filter(d => d.status === 'Tinggi').map(d => d.nama);
-  document.getElementById('rekomendasi').innerHTML = `
-    <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-xs">
-      <p class="font-bold text-sm mb-1"><i class="fa-regular fa-lightbulb text-indigo-600 mr-1"></i>Rekomendasi Kebijakan</p>
-      <p class="text-slate-700">Fokuskan alokasi anggaran penanggulangan kemiskinan pada wilayah berprioritas tinggi
-      (<b>${tinggi.join(' &amp; ') || '-'}</b>) untuk percepatan penurunan angka kemiskinan.</p>
-    </div>`;
-}
+  const kategoriBadge = {
+    Tinggi: 'bg-red-100 text-red-700',
+    Sedang: 'bg-amber-100 text-amber-700',
+    Rendah: 'bg-emerald-100 text-emerald-700',
+  };
 
-document.getElementById('filterStatus').addEventListener('change', renderRanking);
-renderRanking();
-renderRekomendasi();
+  function render(data) {
+    container.innerHTML = data.map((d, i) => `
+      <div class="flex items-center justify-between gap-3 p-3 rounded-lg border bg-slate-50/50">
+        <div class="flex items-center gap-3">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">${d.peringkat}</span>
+          <div>
+            <div class="text-sm font-semibold text-slate-800">${d.nama}</div>
+            <div class="text-[11px] text-slate-500">Peringkat ${d.peringkat} &#8226; Lat ${d.latitude.toFixed(4)}, Lng ${d.longitude.toFixed(4)}</div>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="inline-block px-2 py-1 rounded text-xs font-semibold ${kategoriBadge[d.kategori] || 'bg-slate-100 text-slate-700'}">${d.kategori}</span>
+          <div class="text-xs font-bold text-slate-800 mt-1">V = ${d.preferensi.toFixed(3)}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const top = data[0];
+    rekomendasi.innerHTML = `
+      <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4">
+        <h3 class="text-sm font-bold text-indigo-800 mb-1">Rekomendasi Intervensi Utama</h3>
+        <p class="text-xs text-indigo-700 mb-2">Kecamatan <strong>${top.nama}</strong> menempati peringkat 1 dengan nilai preferensi ${top.preferensi.toFixed(3)} (kategori ${top.kategori}). Direkomendasikan untuk menerima intervensi kemiskinan prioritas pertama.</p>
+        <ul class="text-xs text-indigo-700 space-y-1 list-disc list-inside">
+          <li>Fokus program bantuan sosial ke ${top.nama}.</li>
+          <li>Percepat pembangunan infrastruktur dasar dan akses air bersih.</li>
+          <li>Program kelayakan hunian (RTLH) dan pendidikan layak.</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  window.AppData.onDataReady(data => {
+    render(data);
+
+    if (filterSelect) {
+      filterSelect.addEventListener('change', () => {
+        const val = filterSelect.value;
+        const filtered = val ? data.filter(d => d.kategori === val) : data;
+        render(filtered);
+      });
+    }
+  });
+});

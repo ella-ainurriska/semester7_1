@@ -1,55 +1,122 @@
-// Tabel interaktif: pencarian, ekspor CSV, pagination
-const PAGE_SIZE = 5;
-let halaman = 1;
+// Tabel data TOPSIS: pencarian, paginasi, dan ekspor CSV
+document.addEventListener('DOMContentLoaded', () => {
+  const tbody = document.getElementById('tableBody');
+  const searchInput = document.getElementById('searchInput');
+  const btnExport = document.getElementById('btnExport');
+  const pageInfo = document.getElementById('pageInfo');
+  const pager = document.getElementById('pager');
+  if (!tbody) return;
 
-function dataTersaring() {
-  const q = document.getElementById('searchInput').value.toLowerCase();
-  return DATA.filter(d => d.nama.toLowerCase().includes(q) || d.wilayah.toLowerCase().includes(q));
-}
+  const ROWS_PER_PAGE = 10;
+  let data = [];
+  let filtered = [];
+  let currentPage = 1;
 
-function renderTabel() {
-  const hasil = dataTersaring();
-  const total = Math.max(1, Math.ceil(hasil.length / PAGE_SIZE));
-  if (halaman > total) halaman = total;
-  const mulai = (halaman - 1) * PAGE_SIZE;
-  const tampil = hasil.slice(mulai, mulai + PAGE_SIZE);
+  const statusLabel = {
+    Tinggi: 'Tinggi',
+    Sedang: 'Sedang',
+    Rendah: 'Rendah',
+  };
 
-  document.getElementById('tableBody').innerHTML = tampil.map(d => {
-    const s = STATUS_STYLE[d.status];
-    return `<tr class="hover:bg-slate-50">
-      <td class="px-4 py-3"><span class="text-xs font-bold px-2 py-1 rounded ${s.badge}">#${d.rank}</span></td>
-      <td class="px-4 py-3 font-semibold">Kec. ${d.nama}<p class="text-[11px] font-normal text-slate-500">${d.wilayah}</p></td>
-      <td class="px-4 py-3 font-mono text-xs text-slate-500">${d.lat}, ${d.lng}</td>
-      <td class="px-4 py-3 font-mono text-xs">${fmt(d.dPlus)}</td>
-      <td class="px-4 py-3 font-mono text-xs">${fmt(d.dMin)}</td>
-      <td class="px-4 py-3"><div class="flex items-center gap-2"><b class="text-indigo-700 font-mono">${fmt(d.v)}</b>
-        <div class="w-20 h-1.5 bg-slate-200 rounded-full"><div class="h-1.5 rounded-full bg-indigo-600" style="width:${d.v * 100}%"></div></div></div></td>
-      <td class="px-4 py-3"><span class="text-xs px-2.5 py-1 rounded-full font-semibold ${s.badge}">${d.status}</span></td>
-    </tr>`;
-  }).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">Data tidak ditemukan</td></tr>';
+  const statusClass = {
+    Tinggi: 'bg-red-100 text-red-700',
+    Sedang: 'bg-amber-100 text-amber-700',
+    Rendah: 'bg-emerald-100 text-emerald-700',
+  };
 
-  document.getElementById('pageInfo').textContent =
-    hasil.length ? `Menampilkan ${mulai + 1} - ${mulai + tampil.length} dari ${hasil.length} kecamatan` : 'Tidak ada data';
+  function render() {
+    const start = (currentPage - 1) * ROWS_PER_PAGE;
+    const page = filtered.slice(start, start + ROWS_PER_PAGE);
 
-  let btn = `<button ${halaman === 1 ? 'disabled' : ''} onclick="gantiHalaman(${halaman - 1})" class="px-3 py-1 rounded border disabled:opacity-40">Sebelumnya</button>`;
-  for (let i = 1; i <= total; i++)
-    btn += `<button onclick="gantiHalaman(${i})" class="px-3 py-1 rounded border ${i === halaman ? 'bg-indigo-600 text-white' : ''}">${i}</button>`;
-  btn += `<button ${halaman === total ? 'disabled' : ''} onclick="gantiHalaman(${halaman + 1})" class="px-3 py-1 rounded border disabled:opacity-40">Berikutnya</button>`;
-  document.getElementById('pager').innerHTML = btn;
-}
+    tbody.innerHTML = page.map((d, i) => {
+      const no = start + i + 1;
+      return `
+        <tr class="hover:bg-slate-50/50 transition">
+          <td class="px-4 py-3 text-slate-500 text-[11px] font-medium">${no}</td>
+          <td class="px-4 py-3 text-sm font-semibold text-slate-800">${d.nama}</td>
+          <td class="px-4 py-3 text-xs text-slate-600">${d.latitude.toFixed(4)}, ${d.longitude.toFixed(4)}</td>
+          <td class="px-4 py-3 text-xs text-slate-600">${d.d_plus.toFixed(4)}</td>
+          <td class="px-4 py-3 text-xs text-slate-600">${d.d_minus.toFixed(4)}</td>
+          <td class="px-4 py-3 text-sm font-semibold text-indigo-600">${d.preferensi.toFixed(4)}</td>
+          <td class="px-4 py-3">
+            <span class="inline-block px-2 py-1 rounded text-xs font-semibold ${statusClass[d.kategori] || 'bg-slate-100 text-slate-700'}">${statusLabel[d.kategori] || d.kategori}</span>
+          </td>
+        </tr>
+      `;
+    }).join('');
 
-function gantiHalaman(n) { halaman = n; renderTabel(); }
+    const totalPages = Math.ceil(filtered.length / ROWS_PER_PAGE) || 1;
+    currentPage = Math.min(currentPage, totalPages);
+    if (pageInfo) pageInfo.textContent = `Menampilkan ${start + 1} - ${Math.min(start + ROWS_PER_PAGE, filtered.length)} dari ${filtered.length} data`;
 
-function eksporCSV() {
-  const baris = [['Rank', 'Kecamatan', 'Lat', 'Lng', 'D+', 'D-', 'V', 'Status']]
-    .concat(dataTersaring().map(d => [d.rank, d.nama, d.lat, d.lng, d.dPlus, d.dMin, d.v, d.status]));
-  const csv = baris.map(r => r.join(',')).join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = 'hasil-topsis.csv';
-  a.click();
-}
+    renderPager(totalPages);
+  }
 
-document.getElementById('searchInput').addEventListener('input', () => { halaman = 1; renderTabel(); });
-document.getElementById('btnExport').addEventListener('click', eksporCSV);
-renderTabel();
+  function renderPager(totalPages) {
+    if (!pager) return;
+    pager.innerHTML = '';
+    for (let i = 1; i <= totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.textContent = i;
+      btn.className = `w-6 h-6 rounded text-xs ${i === currentPage ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}`;
+      btn.addEventListener('click', () => {
+        currentPage = i;
+        render();
+      });
+      pager.appendChild(btn);
+    }
+  }
+
+  function applyFilter() {
+    const q = (searchInput.value || '').toLowerCase();
+    filtered = data.filter(d => d.nama.toLowerCase().includes(q));
+    currentPage = 1;
+    render();
+  }
+
+  window.AppData.onDataReady(loaded => {
+    data = loaded;
+    filtered = [...data];
+    render();
+
+    if (searchInput) {
+      searchInput.addEventListener('input', applyFilter);
+    }
+
+    if (btnExport) {
+      btnExport.addEventListener('click', () => {
+        const headers = ['Rank','Kecamatan','Latitude','Longitude','D+','D-','Nilai Preferensi','Status'];
+        const rows = filtered.map((d, i) => [
+          i + 1,
+          d.nama,
+          d.latitude,
+          d.longitude,
+          d.d_plus,
+          d.d_minus,
+          d.preferensi,
+          d.kategori,
+        ]);
+        exportCSV('hasil_topsis.csv', headers, rows);
+      });
+    }
+  });
+
+  function exportCSV(filename, headers, rows) {
+    const bom = '\uFEFF';
+    const line = r => r.map(v => {
+      const s = String(v == null ? '' : v);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(',');
+    const csv = [headers.join(','), ...rows.map(line)].join('\r\n');
+    const blob = new Blob([bom + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.setAttribute('download', filename);
+    a.style.visibility = 'hidden';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+});

@@ -25,18 +25,18 @@
     <nav class="flex-1 px-3 py-4 space-y-6 text-sm">
       <div>
         <p class="px-3 mb-2 text-[10px] font-semibold tracking-widest text-slate-500">NAVIGASI UTAMA</p>
-        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-indigo-600 text-white font-medium"><i class="fa-solid fa-map w-4"></i> Peta Spasial GIS</a>
+        <a href="{{ route('home') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-indigo-600 text-white font-medium"><i class="fa-solid fa-map w-4"></i> Peta Spasial GIS</a>
         <a href="#ranking" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800"><i class="fa-solid fa-ranking-star w-4"></i> Peringkat Prioritas</a>
         <a href="#matriks" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800"><i class="fa-solid fa-table w-4"></i> Matriks TOPSIS</a>
       </div>
       <div>
         <p class="px-3 mb-2 text-[10px] font-semibold tracking-widest text-slate-500">MANAJEMEN DATA</p>
-        <a href="#" class="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-slate-800">
+        <a href="{{ route('kriteria.index') }}" class="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-slate-800">
           <span class="flex items-center gap-3"><i class="fa-solid fa-sliders w-4"></i> Bobot Kriteria</span>
           <span class="text-xs bg-slate-700 rounded-full px-2">4</span>
         </a>
-        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800"><i class="fa-solid fa-pen-to-square w-4"></i> Input Nilai Indikator</a>
-        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800"><i class="fa-solid fa-city w-4"></i> Data Wilayah &amp; Geospasial</a>
+        <a href="{{ route('nilai.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800"><i class="fa-solid fa-pen-to-square w-4"></i> Input Nilai Indikator</a>
+        <a href="{{ route('kecamatan.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800"><i class="fa-solid fa-city w-4"></i> Data Wilayah &amp; Geospasial</a>
       </div>
       <div>
         <p class="px-3 mb-2 text-[10px] font-semibold tracking-widest text-slate-500">PENGATURAN &amp; LAPORAN</p>

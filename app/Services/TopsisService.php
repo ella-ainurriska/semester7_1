@@ -9,7 +9,7 @@ class TopsisService
 {
     public function hitung(): array
     {
-        $kriterias  = Kriteria::orderBy('id')->get();
+        $kriterias = Kriteria::orderBy('id')->get();
         $kecamatans = Kecamatan::with('nilais')->orderBy('id')->get();
 
         if ($kriterias->isEmpty() || $kecamatans->isEmpty()) {
@@ -29,10 +29,10 @@ class TopsisService
         $totalBobot = $kriterias->sum('bobot') ?: 1;
         $y = [];
         foreach ($kriterias as $k) {
-            $akar = sqrt(array_sum(array_map(fn ($row) => $row[$k->id] ** 2, $x))) ?: 1;
+            $akar = sqrt(array_sum(array_map(fn ($row) => (float) ($row[$k->id] ?? 0) ** 2, $x))) ?: 1;
             $w = $k->bobot / $totalBobot;
             foreach ($x as $kecId => $row) {
-                $y[$kecId][$k->id] = ($row[$k->id] / $akar) * $w;
+                $y[$kecId][$k->id] = ((float) ($row[$k->id] ?? 0) / $akar) * $w;
             }
         }
 
@@ -41,7 +41,7 @@ class TopsisService
         $aMinus = [];
         foreach ($kriterias as $k) {
             $kolom = array_column($y, $k->id);
-            $aPlus[$k->id]  = ($k->tipe === 'benefit') ? max($kolom) : min($kolom);
+            $aPlus[$k->id] = ($k->tipe === 'benefit') ? max($kolom) : min($kolom);
             $aMinus[$k->id] = ($k->tipe === 'benefit') ? min($kolom) : max($kolom);
         }
 
@@ -51,22 +51,22 @@ class TopsisService
             $dPlus = 0;
             $dMinus = 0;
             foreach ($kriterias as $k) {
-                $dPlus  += ($y[$kec->id][$k->id] - $aPlus[$k->id]) ** 2;
-                $dMinus += ($y[$kec->id][$k->id] - $aMinus[$k->id]) ** 2;
+                $dPlus += ((float) ($y[$kec->id][$k->id] ?? 0) - $aPlus[$k->id]) ** 2;
+                $dMinus += ((float) ($y[$kec->id][$k->id] ?? 0) - $aMinus[$k->id]) ** 2;
             }
-            $dPlus  = sqrt($dPlus);
+            $dPlus = sqrt($dPlus);
             $dMinus = sqrt($dMinus);
             $v = ($dPlus + $dMinus) == 0 ? 0 : $dMinus / ($dPlus + $dMinus);
 
             $hasil[] = [
                 'kecamatan_id' => $kec->id,
-                'nama'         => $kec->nama,
-                'latitude'     => (float) $kec->latitude,
-                'longitude'    => (float) $kec->longitude,
-                'geojson'      => $kec->geojson,
-                'd_plus'       => round($dPlus, 4),
-                'd_minus'      => round($dMinus, 4),
-                'preferensi'   => round($v, 4),
+                'nama' => $kec->nama,
+                'latitude' => (float) $kec->latitude,
+                'longitude' => (float) $kec->longitude,
+                'geojson' => $kec->geojson,
+                'd_plus' => round($dPlus, 4),
+                'd_minus' => round($dMinus, 4),
+                'preferensi' => round($v, 4),
             ];
         }
 
@@ -75,7 +75,7 @@ class TopsisService
 
         foreach ($hasil as $i => &$item) {
             $item['peringkat'] = $i + 1;
-            $item['kategori']  = $item['preferensi'] >= 0.66 ? 'Tinggi'
+            $item['kategori'] = $item['preferensi'] >= 0.66 ? 'Tinggi'
                 : ($item['preferensi'] >= 0.33 ? 'Sedang' : 'Rendah');
         }
 
